@@ -1,0 +1,20 @@
+{
+  "name": "floatbook",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "electron": "^40.0.0"
+  },
+  "dependencies": {
+    "markdown-it": "^14.1.0"
+  }
+}

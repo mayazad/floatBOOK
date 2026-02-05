@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# environment variables
+# environment variables
+# .env
+# .env.*
+
+# user data
+# saved_notes/
+
+# logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+
+# build artifacts
+dist/
+build/

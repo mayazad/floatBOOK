@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>FloatBook</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="orb"></div>
+
+  <div id="panel" class="hidden">
+
+    <div class="panel-header" id="panel-header">
+      <div class="header-left">
+        <button id="history-btn" title="My Notes">📂</button>
+        <button id="magic-pen" title="Capture Screen">📷</button>
+        <button id="tutor-btn" title="Explain Selection">💡</button>
+        <button id="chat-btn" title="Ask AI (Chat)">💬</button>
+        <button id="md-btn" title="Toggle Markdown View">👁️</button>
+        <!-- <button id="mic-btn" title="Start Recording">🎙️</button> -->
+      </div>
+
+      <span class="title">FloatBook</span>
+
+      <button id="close-panel">×</button>
+    </div>
+
+    <!-- Suggestion Box (Phase 4) -->
+    <div id="suggestion-box" class="hidden">
+      <span class="icon">✨</span>
+      <span id="suggestion-text"></span>
+      <span class="hint">Press Tab</span>
+    </div>
+
+    <div id="history-drawer" class="hidden">
+      <button id="new-session-btn">+ New Session</button>
+
+      <div class="drawer-header">Tags</div>
+      <div id="tag-list"></div>
+
+      <div class="drawer-header">Notes</div>
+      <div id="file-list"></div>
+    </div>
+
+    <div class="notes-wrapper">
+      <textarea id="notes" placeholder="Start typing your notes..."></textarea>
+      <!-- Markdown Preview Layer -->
+      <div id="md-preview" class="hidden markdown-body"></div>
+    </div>
+  </div>
+
+  <script src="../../libs/markdown-it.min.js"></script>
+  <script src="renderer.js"></script>
+</body>
+
+</html>
