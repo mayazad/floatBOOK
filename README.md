@@ -72,4 +72,5 @@ npm start
 
 ## 📝 License
 
-Private / Personal Use
+Create by Md Adnan Hossain Mayaz
+Founder at Beyond Limiter
