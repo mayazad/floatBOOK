@@ -25,7 +25,7 @@ if (API_KEYS.length === 0) {
 const TEXT_MODEL = "openai/gpt-oss-120b";
 
 // Vision model — supports image input
-const VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+const VISION_MODEL = "qwen/qwen3.8-27b";
 
 const SYSTEM_PROMPT = "You are a helpful study assistant. Your goal is to answer questions based on the provided note context AND the conversation history. If the context is empty, rely on previous messages or your general knowledge.";
 

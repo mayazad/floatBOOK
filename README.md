@@ -162,7 +162,7 @@ FloatBook uses [Groq](https://groq.com/) for blazing-fast inference:
 | Task | Model |
 |------|-------|
 | Chat, explain, summarize | `openai/gpt-oss-120b` |
-| Screen capture analysis | `meta-llama/llama-4-scout-17b-16e-instruct` (vision) |
+| Screen capture analysis | `qwen/qwen3.8-27b` (vision) |
 
 Both keys rotate automatically — if Key 1 hits the rate limit, Key 2 kicks in seamlessly.
 

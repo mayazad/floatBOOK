@@ -291,26 +291,30 @@ ipcMain.handle("take-screenshot", async (_, shouldHide = true) => {
     await new Promise((r) => setTimeout(r, 300));
   }
 
-  // 2. Get screen sources
-  // Reverted to 1920x1080 to ensure compatibility / quality
-  const inputSources = await desktopCapturer.getSources({
-    types: ["screen"],
-    thumbnailSize: { width: 1920, height: 1080 },
-  });
+  try {
+    // 2. Get screen sources
+    const inputSources = await desktopCapturer.getSources({
+      types: ["screen"],
+      thumbnailSize: { width: 1920, height: 1080 },
+    });
 
-  console.log(`[Main] Sources found: ${inputSources.length}`);
-  const primarySource = inputSources[0];
-  const image = primarySource.thumbnail.toDataURL();
+    console.log(`[Main] Sources found: ${inputSources.length}`);
+    if (!inputSources.length) {
+      throw new Error("No screen source found. Grant Screen Recording permission in System Settings → Privacy & Security.");
+    }
 
-  console.log(`[Main] Screenshot taken. Data length: ${image.length}`);
+    const primarySource = inputSources[0];
+    const image = primarySource.thumbnail.toDataURL();
 
-  // 4. Show window again if it was hidden
-  if (shouldHide) {
-    mainWindow.show();
-    mainWindow.focus();
+    console.log(`[Main] Screenshot taken. Data length: ${image.length}`);
+    return image;
+  } finally {
+    // 4. Always show window again if it was hidden
+    if (shouldHide) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
   }
-
-  return image; // Send base64 image back to renderer
 });
 
 /* ---------------- AI BRAIN (GOOGLE GEMINI) ---------------- */
