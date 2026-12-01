@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A floating AI-powered notebook that lives on your screen",
   "main": "src/main.js",
-  "author": "FloatBook Contributors",
+  "author": "mayazad",
   "license": "ISC",
   "type": "commonjs",
   "engines": {
