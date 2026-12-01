@@ -5,14 +5,28 @@ const {
   globalShortcut,
   screen,
   desktopCapturer,
+  dialog,
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
+
+// Auto-updater (only active in packaged builds, not during dev)
+let autoUpdater;
+try {
+  autoUpdater = require("electron-updater").autoUpdater;
+  autoUpdater.autoDownload = true;        // Download silently in background
+  autoUpdater.autoInstallOnAppQuit = true; // Install when user quits
+} catch (e) {
+  // electron-updater not available (e.g. not yet installed)
+  autoUpdater = null;
+}
 
 let mainWindow;
 let lastCollapsedPosition = null;
 let lastSnapSide = "left";
 let NOTES_PATH = null;
+let NOTES_DIR = null;
+let HISTORY_DIR = null;
 
 /* ---------------- WINDOW ---------------- */
 
@@ -20,6 +34,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 80,
     height: 80,
+    icon: path.join(__dirname, "renderer", "icon.png"),
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -37,8 +52,23 @@ function createWindow() {
 
 app.whenReady().then(() => {
   NOTES_PATH = path.join(app.getPath("userData"), "notes.txt");
+  NOTES_DIR = app.isPackaged
+    ? path.join(app.getPath("userData"), "saved_notes")
+    : path.join(__dirname, "..", "saved_notes");
+  HISTORY_DIR = path.join(NOTES_DIR, "history");
+
+  fs.mkdirSync(NOTES_DIR, { recursive: true });
+  fs.mkdirSync(HISTORY_DIR, { recursive: true });
 
   createWindow();
+
+  // Snap orb to safe position on launch (right edge, vertically centered)
+  const display = screen.getPrimaryDisplay();
+  const { width, height } = display.workArea;
+  const orbSize = 80;
+  const startX = width - orbSize;
+  const startY = Math.round(height / 2 - orbSize / 2);
+  mainWindow.setPosition(startX, startY);
 
   // Toggle visibility shortcut
   globalShortcut.register("CommandOrControl+Shift+N", () => {
@@ -50,6 +80,31 @@ app.whenReady().then(() => {
       mainWindow.focus();
     }
   });
+
+  // Check for updates (only in packaged app, not in dev)
+  if (autoUpdater && app.isPackaged) {
+    autoUpdater.checkForUpdates();
+
+    autoUpdater.on("update-available", (info) => {
+      dialog.showMessageBox(mainWindow, {
+        type: "info",
+        title: "Update Available",
+        message: `FloatBook v${info.version} is available.\nDownloading in the background...`,
+        buttons: ["OK"],
+      });
+    });
+
+    autoUpdater.on("update-downloaded", () => {
+      dialog.showMessageBox(mainWindow, {
+        type: "info",
+        title: "Update Ready",
+        message: "A new version has been downloaded.\nIt will be installed when you close FloatBook.",
+        buttons: ["Restart Now", "Later"],
+      }).then(({ response }) => {
+        if (response === 0) autoUpdater.quitAndInstall();
+      });
+    });
+  }
 });
 
 app.on("window-all-closed", () => {
@@ -153,13 +208,7 @@ ipcMain.handle("update-panel-position", (_, side) => {
 
 /* ---------------- NOTES STORAGE (MULTI-FILE) ---------------- */
 
-// Use local project folder so user can see their notes
-const NOTES_DIR = path.join(__dirname, "..", "saved_notes");
-
-// Ensure the folder exists when app starts
-if (!fs.existsSync(NOTES_DIR)) {
-  fs.mkdirSync(NOTES_DIR);
-}
+// Initialized in app.whenReady() (uses userData in packaged builds, local saved_notes in dev)
 
 // 1. Get list of all note files
 ipcMain.handle("get-notes-list", () => {
@@ -266,20 +315,13 @@ ipcMain.handle("take-screenshot", async (_, shouldHide = true) => {
 
 /* ---------------- AI BRAIN (GOOGLE GEMINI) ---------------- */
 
-/* ---------------- AI BRAIN (PROXY) ---------------- */
+/* ---------------- AI BRAIN (INTERNAL) ---------------- */
 
-// Configuration
-const PROXY_URL = "http://localhost:3000/api/chat";
+const aiService = require("./ai_service");
 
-// Note: storing 'history' locally to maintain continuity 
-// since the proxy is stateless.
+// Note: storing 'history' locally to maintain continuity
 // Key: sessionId (filename), Value: Array<Content>
-const HISTORY_DIR = path.join(NOTES_DIR, "history");
-
-// Ensure history dir exists
-if (!fs.existsSync(HISTORY_DIR)) {
-  fs.mkdirSync(HISTORY_DIR);
-}
+// HISTORY_DIR is initialized in app.whenReady()
 
 // Helper: Load history from disk
 // Returns array compatible with Gemini API: [{ role, parts: [{ text }] }]
@@ -308,47 +350,31 @@ function saveHistory(sessionId, history) {
 
 ipcMain.handle('ask-ai', async (_, userText, screenshotBase64, mode = 'chat', sessionId = 'default') => {
   try {
-    console.log(`[Ask AI] via Proxy | Mode: ${mode}, Session: ${sessionId}, Input Length: ${userText.length}`);
-
-    // 1. Prepare Payload
-    const payload = {
-      message: userText,
-      mode: mode,
-      sessionId: sessionId
-    };
+    console.log(`[Ask AI] Internal | Mode: ${mode}, Session: ${sessionId}, Input Length: ${userText.length}`);
 
     let history = [];
-
     if (mode === 'chat') {
       history = loadHistory(sessionId);
-      payload.history = history;
     }
 
+    let image = null;
     if (screenshotBase64) {
       // Remove header if present
-      const base64Data = screenshotBase64.replace(/^data:image\/\w+;base64,/, "");
-      payload.image = base64Data;
+      image = screenshotBase64.replace(/^data:image\/\w+;base64,/, "");
     }
 
-    // 2. Send to Proxy
-    const response = await fetch(PROXY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Proxy Error (${response.status}): ${errText}`);
-    }
-
-    const data = await response.json();
-    const aiText = data.text;
+    // Call Internal Service
+    const aiText = await aiService.askAI(userText, history, mode, image);
 
     // 3. Update Local History (if chat mode)
     if (mode === 'chat') {
-      console.log(`[Ask AI] Saving history for session: ${sessionId}. Current entries: ${history.length}`);
-      // Append the turn manually since the proxy is stateless
+      console.log(`[Ask AI] Saving history for session: ${sessionId}. Previous entries: ${history.length}`);
+      // Append the turn manually since the service returns just text (wrapper dependent)
+      // Actually, my ai_service passes the history array by reference to model.startChat? 
+      // Google's SDK 'startChat' uses the history array as initial state. 
+      // The SDK maintains its own history in 'chat', but we need to persist it.
+      // We should append the NEW interactions to our local history array.
+
       history.push({
         role: "user",
         parts: [{ text: userText }]

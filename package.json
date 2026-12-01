@@ -1,20 +1,73 @@
 {
   "name": "floatbook",
   "version": "1.0.0",
-  "description": "",
+  "description": "A floating AI-powered notebook that lives on your screen",
   "main": "src/main.js",
-  "scripts": {
-    "start": "electron ."
-  },
-  "keywords": [],
-  "author": "",
+  "author": "FloatBook Contributors",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=9.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "node scripts/postinstall.js",
+    "build:mac": "electron-builder --mac --publish=never",
+    "build:win": "electron-builder --win --publish=never",
+    "build:all": "electron-builder --mac --win --publish=never",
+    "release:mac": "electron-builder --mac --publish=always",
+    "release:win": "electron-builder --win --publish=always",
+    "release:all": "electron-builder --mac --win --publish=always"
+  },
+  "keywords": ["electron", "notebook", "ai", "groq", "floating", "study"],
+  "build": {
+    "appId": "com.floatbook.app",
+    "productName": "FloatBook",
+    "afterPack": "scripts/afterPack.js",
+    "files": [
+      "src/**/*",
+      "libs/**/*",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": ".env",
+        "to": ".env"
+      }
+    ],
+    "mac": {
+      "icon": "assets/icon.png",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] }
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "mayazad",
+      "repo": "floatBOOK",
+      "releaseType": "release"
+    }
+  },
   "devDependencies": {
-    "concurrently": "^9.2.1",
-    "electron": "^40.0.0"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.3.9",
     "markdown-it": "^14.1.0"
   }
 }

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FloatBook — Your AI Study Companion</title>
+  <meta name="description" content="A floating AI-powered notebook that lives on your screen. Take notes, explain concepts, and chat with AI without breaking your workflow."/>
+  <style>
+    :root {
+      --blue: #3b82f6;
+      --purple: #a78bfa;
+      --green: #10b981;
+      --orange: #fb923c;
+      --bg: #0a0a0f;
+      --card: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: #e5e7eb;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 60px;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0;
+      background: rgba(10,10,15,0.8);
+      z-index: 100;
+    }
+    .logo { font-size: 20px; font-weight: 700; color: white; letter-spacing: -0.5px; }
+    .logo span { color: var(--blue); }
+    nav a {
+      color: #9ca3af; text-decoration: none; font-size: 14px;
+      transition: color .2s;
+    }
+    nav a:hover { color: white; }
+    .nav-links { display: flex; gap: 32px; }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 100px 20px 80px;
+      position: relative;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -100px; left: 50%;
+      transform: translateX(-50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(59,130,246,.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(59,130,246,.12);
+      border: 1px solid rgba(59,130,246,.3);
+      color: var(--blue);
+      font-size: 12px; font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 999px;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    h1 {
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -2px;
+      color: white;
+      margin-bottom: 20px;
+    }
+    h1 .accent { color: var(--blue); }
+    .subtitle {
+      font-size: 18px;
+      color: #9ca3af;
+      max-width: 520px;
+      margin: 0 auto 48px;
+      line-height: 1.6;
+    }
+    .cta-group {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all .2s;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+      box-shadow: 0 0 24px rgba(59,130,246,.35);
+    }
+    .btn-primary:hover {
+      background: #2563eb;
+      box-shadow: 0 0 32px rgba(59,130,246,.5);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: var(--card);
+      color: #d1d5db;
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: rgba(255,255,255,.08);
+      color: white;
+      transform: translateY(-1px);
+    }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* ── APP PREVIEW ── */
+    .preview {
+      max-width: 900px;
+      margin: 70px auto;
+      padding: 0 20px;
+      position: relative;
+    }
+    .preview-frame {
+      background: rgba(20,20,30,.8);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 40px 100px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04);
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .orb-demo {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 8px 32px rgba(0,0,0,.4), 0 0 0 6px rgba(59,130,246,.12);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+    .panel-demo {
+      flex: 1;
+      min-width: 260px;
+      background: rgba(30,30,40,.9);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .panel-header-demo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      background: rgba(255,255,255,.03);
+    }
+    .btn-demo {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+    }
+    .btn-demo.blue { background: rgba(59,130,246,.25); }
+    .btn-demo.yellow { background: rgba(251,191,36,.2); }
+    .btn-demo.purple { background: rgba(167,139,250,.2); }
+    .btn-demo.green { background: rgba(16,185,129,.2); }
+    .panel-title-demo { margin-left: auto; font-size: 13px; color: #9ca3af; }
+    .notes-demo {
+      padding: 14px;
+      font-size: 13px;
+      color: #d1d5db;
+      line-height: 1.6;
+      min-height: 160px;
+    }
+    .notes-demo .tag { color: #34d399; }
+    .notes-demo .ai-line { color: #a78bfa; font-style: italic; margin-top: 10px; }
+    .suggestion-demo {
+      margin: 8px 14px 14px;
+      background: rgba(30,30,30,.95);
+      border: 1px solid rgba(251,146,60,.3);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: #fb923c;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .suggestion-demo .tab-hint {
+      margin-left: auto;
+      background: rgba(251,146,60,.1);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* ── FEATURES ── */
+    .section {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 20px;
+    }
+    .section-label {
+      text-align: center;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      text-align: center;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      color: white;
+      letter-spacing: -1px;
+      margin-bottom: 60px;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: border-color .2s, transform .2s;
+    }
+    .feature-card:hover {
+      border-color: rgba(255,255,255,.15);
+      transform: translateY(-2px);
+    }
+    .feature-icon {
+      font-size: 28px;
+      margin-bottom: 16px;
+      display: block;
+    }
+    .feature-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      font-size: 14px;
+      color: #9ca3af;
+      line-height: 1.6;
+    }
+
+    /* ── COMMANDS ── */
+    .commands-section {
+      background: rgba(255,255,255,.02);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .cmd-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cmd-tag {
+      background: rgba(59,130,246,.12);
+      color: var(--blue);
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .cmd-desc { font-size: 13px; color: #9ca3af; }
+
+    /* ── DOWNLOAD ── */
+    .download-section {
+      text-align: center;
+      padding: 100px 20px;
+      position: relative;
+    }
+    .download-section::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 800px; height: 400px;
+      background: radial-gradient(ellipse, rgba(59,130,246,.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .download-cards {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 48px;
+    }
+    .download-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 48px;
+      min-width: 240px;
+      transition: all .2s;
+    }
+    .download-card:hover {
+      border-color: rgba(59,130,246,.4);
+      background: rgba(59,130,246,.05);
+      transform: translateY(-3px);
+    }
+    .download-card .platform-icon { font-size: 42px; margin-bottom: 14px; display: block; }
+    .download-card h3 { color: white; font-size: 20px; margin-bottom: 6px; }
+    .download-card p { color: #6b7280; font-size: 13px; margin-bottom: 20px; }
+    .download-card .btn { width: 100%; justify-content: center; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: #6b7280;
+      font-size: 13px;
+    }
+    footer a { color: #6b7280; text-decoration: none; }
+    footer a:hover { color: white; }
+
+    @media (max-width: 600px) {
+      nav { padding: 16px 20px; }
+      .nav-links { gap: 16px; }
+      footer { padding: 32px 20px; flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Float<span>Book</span></div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#commands">Commands</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/mayazad/floatBOOK" target="_blank">GitHub</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="badge">✨ Free & Open Source</div>
+  <h1>Your notes.<br/><span class="accent">Supercharged by AI.</span></h1>
+  <p class="subtitle">
+    A floating notebook that lives on your screen. Take notes, explain anything, 
+    capture your screen, and chat with AI — without ever leaving your workflow.
+  </p>
+  <div class="cta-group">
+    <a href="#download" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Download Free
+    </a>
+    <a href="https://github.com/mayazad/floatBOOK" target="_blank" class="btn btn-secondary">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      View Source
+    </a>
+  </div>
+</section>
+
+<!-- APP PREVIEW -->
+<div class="preview">
+  <div class="preview-frame">
+    <div class="orb-demo">📒</div>
+    <div class="panel-demo">
+      <div class="panel-header-demo">
+        <div class="btn-demo blue">📂</div>
+        <div class="btn-demo blue">📷</div>
+        <div class="btn-demo yellow">💡</div>
+        <div class="btn-demo purple">💬</div>
+        <div class="btn-demo green">👁️</div>
+        <div class="panel-title-demo">FloatBook</div>
+      </div>
+      <div class="notes-demo">
+        <div>## Study Notes — Machine Learning</div>
+        <div>&nbsp;</div>
+        <div>RAG (Retrieval-Augmented Generation) combines</div>
+        <div>a language model with an external knowledge base.</div>
+        <div>&nbsp;</div>
+        <div><span class="tag">#machinelearning</span> <span class="tag">#exam</span></div>
+        <div class="ai-line">🤖 AI: RAG improves accuracy by grounding</div>
+        <div class="ai-line">   responses in real retrieved documents...</div>
+      </div>
+      <div class="suggestion-demo">
+        ✨ <span>This makes it ideal for question-answering systems</span>
+        <span class="tab-hint">Press Tab</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-label">What it does</div>
+  <div class="section-title">Everything you need to study smarter</div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feature-icon">🔮</span>
+      <h3>Always Floating</h3>
+      <p>Sits on the edge of your screen as a small orb. Click to expand, drag to reposition, never in your way.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">💬</span>
+      <h3>Contextual AI Chat</h3>
+      <p>The AI reads your current note and uses it as context. Ask questions, get summaries — it knows what you're studying.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📷</span>
+      <h3>Screen Capture AI</h3>
+      <p>Click the camera icon and the AI analyzes your entire screen, turning any content into clean bullet-point notes instantly.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">💡</span>
+      <h3>AI Tutor</h3>
+      <p>Highlight any word or phrase and get an instant plain-English definition with a real-world example. No switching tabs.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">✨</span>
+      <h3>Smart Autocomplete</h3>
+      <p>As you type, AI predicts your next sentence based on your notes. Press Tab to accept — keeps you in flow.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🧠</span>
+      <h3>Persistent Memory</h3>
+      <p>The AI remembers your conversation per note, even after a restart. Your notes become a living knowledge base.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📂</span>
+      <h3>Multi-Session Notes</h3>
+      <p>Organize different subjects into separate note files. Switch between them instantly from the drawer.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🏷️</span>
+      <h3>Hashtag System</h3>
+      <p>Use <code style="color:#34d399;background:rgba(16,185,129,.1);padding:2px 5px;border-radius:4px">#tags</code> to organize notes. Click tags to jump to them, use <code style="color:#34d399;background:rgba(16,185,129,.1);padding:2px 5px;border-radius:4px">/tags</code> for a full summary.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">👁️</span>
+      <h3>Markdown Preview</h3>
+      <p>Toggle between raw text and a beautiful rendered Markdown view with one click.</p>
+    </div>
+  </div>
+</section>
+
+<!-- COMMANDS -->
+<section class="commands-section" id="commands">
+  <div class="section">
+    <div class="section-label">Power features</div>
+    <div class="section-title">Slash Commands</div>
+    <div class="commands-grid">
+      <div class="cmd-item"><span class="cmd-tag">/todo</span><span class="cmd-desc">Insert a checkbox ☐</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/done</span><span class="cmd-desc">Insert checked box ☑</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/date</span><span class="cmd-desc">Insert today's date</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/time</span><span class="cmd-desc">Insert current time</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/hr</span><span class="cmd-desc">Insert a divider ────</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/tags</span><span class="cmd-desc">List all your #tags</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/reset</span><span class="cmd-desc">Clear AI memory</span></div>
+      <div class="cmd-item"><span class="cmd-tag">/clear</span><span class="cmd-desc">Clear current note</span></div>
+    </div>
+    <div style="text-align:center;margin-top:40px;color:#6b7280;font-size:14px;">
+      Global shortcut: <code style="background:rgba(255,255,255,.07);padding:3px 8px;border-radius:5px;color:#d1d5db">⌘ Shift N</code> to show/hide the app anywhere
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section class="download-section" id="download">
+  <div class="section-label">Get started</div>
+  <div class="section-title">Download FloatBook</div>
+  <p style="color:#9ca3af;font-size:16px;">Free forever. No account needed. Just download and go.</p>
+
+  <div class="download-cards">
+    <div class="download-card">
+      <span class="platform-icon"></span>
+      <h3>macOS</h3>
+      <p>Apple Silicon & Intel<br/>macOS 11+</p>
+      <a href="https://github.com/mayazad/floatBOOK/releases/latest"
+         class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download .dmg
+      </a>
+    </div>
+    <div class="download-card">
+      <span class="platform-icon">🪟</span>
+      <h3>Windows</h3>
+      <p>64-bit<br/>Windows 10+</p>
+      <a href="https://github.com/mayazad/floatBOOK/releases/latest"
+         class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download .exe
+      </a>
+    </div>
+  </div>
+
+  <p style="color:#4b5563;font-size:13px;margin-top:32px;">
+    Or install from source — 
+    <a href="https://github.com/mayazad/floatBOOK" style="color:#6b7280;text-decoration:underline;">view on GitHub</a>
+  </p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>© 2026 FloatBook. Built with ⚡ Groq AI & Electron.</div>
+  <div style="display:flex;gap:24px;">
+    <a href="https://github.com/mayazad/floatBOOK">GitHub</a>
+    <a href="https://github.com/mayazad/floatBOOK/releases">Releases</a>
+    <a href="https://github.com/mayazad/floatBOOK/issues">Report a Bug</a>
+  </div>
+</footer>
+
+</body>
+</html>

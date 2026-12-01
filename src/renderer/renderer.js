@@ -130,6 +130,7 @@ async function handleSlashCommands(e) {
     case "/clear":
       e.preventDefault();
       notes.value = "";
+      if (currentFilename) window.windowAPI.saveNote(currentFilename, "");
       return;
   }
 
@@ -203,10 +204,7 @@ tutorBtn.addEventListener('click', async () => {
     aiResponse = aiResponse.replace(/\*\*/g, '').replace(/__/g, '')
 
     const marker = ` (*)`
-    const explanationBlock = `\n\n--------------------------------------------------
-176: 💡 EXP: ${selectedText}
-177:    ${aiResponse.trim()}
-178: --------------------------------------------------\n`
+    const explanationBlock = `\n\n──────────────────────────────────────\n💡 EXP: ${selectedText}\n\n${aiResponse.trim()}\n──────────────────────────────────────\n`
 
     const currentVal = notes.value
     const before = currentVal.slice(0, end)
@@ -308,21 +306,33 @@ function showSuggestion(text) {
 
 // Low-Priority Passive Prediction
 async function triggerPassivePrediction() {
-  if (notes.value.trim().length === 0 || isMarkdownMode) return;
+  if (notes.value.trim().length < 20 || isMarkdownMode) return;
 
   try {
-    // REMOVED: const screenImage = await window.windowAPI.takeScreenshot(false);
-
     const cursor = notes.selectionStart;
     const textBefore = notes.value.slice(0, cursor);
-    const lastLines = textBefore.split('\n').slice(-3).join('\n'); // Recent context only
+    const textAfter = notes.value.slice(cursor);
 
-    const prompt = `
-      CONTEXT: User notes.
-      RECENT: "${lastLines}"
-      TASK: Predict the very next sentence or bullet point based on the notes.
-      RULES: Short. Continuation. No repetition. Output text only.
-    `;
+    // Use last 10 lines for richer context, and peek at what comes after cursor
+    const lastLines = textBefore.split('\n').slice(-10).join('\n');
+    const nextLines = textAfter.split('\n').slice(0, 3).join('\n');
+
+    const prompt = `You are a smart note-taking autocomplete assistant.
+
+NOTES WRITTEN SO FAR (ending at cursor):
+"""
+${lastLines}
+"""
+${nextLines ? `CONTENT AFTER CURSOR:\n"""\n${nextLines}\n"""` : ''}
+
+TASK: Predict ONLY the next few words or one short sentence that naturally continues what the user is currently typing. 
+RULES:
+- Output the continuation text only — no explanation, no prefix, no quotes.
+- Match the writing style and topic of the notes.
+- If the user is mid-sentence, complete that sentence only.
+- If at the start of a new line, suggest the next bullet point or idea.
+- Keep it short: 5–15 words maximum.
+- Do NOT repeat what's already written.`;
 
     const prediction = await window.windowAPI.askAi(prompt, null, 'single', currentFilename);
     if (prediction && prediction.trim()) showSuggestion(prediction.trim());
@@ -368,11 +378,14 @@ notes.addEventListener("input", () => {
 
 // Key Listener (Tab to Accept + Slash Commands)
 notes.addEventListener('keydown', (e) => {
-  // Accept Suggestion
+  // Accept Suggestion via Tab
   if (!suggestionBox.classList.contains('hidden') && e.key === 'Tab') {
     e.preventDefault();
     const cursor = notes.selectionStart;
-    notes.setRangeText(" " + currentPrediction, cursor, cursor, 'end');
+    // Smart spacing: add space only if previous char isn't a space/newline
+    const prevChar = notes.value[cursor - 1];
+    const prefix = (prevChar && prevChar !== ' ' && prevChar !== '\n') ? ' ' : '';
+    notes.setRangeText(prefix + currentPrediction, cursor, cursor, 'end');
 
     // Immediate save on tab
     if (currentFilename) window.windowAPI.saveNote(currentFilename, notes.value);
@@ -430,6 +443,17 @@ async function refreshFileList() {
       const span = document.createElement('span');
       span.className = 'tag-item';
       span.innerText = `${item.tag} ${item.count > 1 ? '(' + item.count + ')' : ''}`;
+      // Click tag to search/filter notes containing it
+      span.addEventListener('click', () => {
+        const tagText = item.tag;
+        const content = notes.value;
+        const idx = content.indexOf(tagText);
+        if (idx !== -1) {
+          notes.focus();
+          notes.setSelectionRange(idx, idx + tagText.length);
+          notes.scrollTop = Math.max(0, notes.scrollHeight * (idx / content.length) - 60);
+        }
+      });
       tagList.appendChild(span);
     });
   }
@@ -482,6 +506,9 @@ mdBtn.addEventListener('click', () => {
 // Initial Load
 window.addEventListener("DOMContentLoaded", async () => {
   try {
+    // Sync snapSide with actual window position on launch
+    snapSide = await window.windowAPI.safeSnapWindow();
+
     const files = await window.windowAPI.getNotesList()
     console.log("Found notes files:", files);
     if (files.length > 0) {
