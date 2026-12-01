@@ -536,9 +536,29 @@
           <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/>
         </svg>
       </span>
-      <h3>macOS</h3>
-      <p>Apple Silicon (M1–M4) &amp; Intel<br/>macOS 11+</p>
-      <a href="https://github.com/mayazad/floatBOOK/releases/latest"
+      <h3>macOS (Apple Silicon)</h3>
+      <p>M1, M2, M3, M4 Macs<br/>macOS 11+</p>
+      <a id="dl-mac-arm"
+         href="https://github.com/mayazad/floatBOOK/releases/latest/download/FloatBook-1.0.0-arm64.dmg"
+         class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download .dmg
+      </a>
+    </div>
+    <div class="download-card">
+      <span class="platform-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/>
+        </svg>
+      </span>
+      <h3>macOS (Intel)</h3>
+      <p>Intel-based Macs<br/>macOS 11+</p>
+      <a id="dl-mac-x64"
+         href="https://github.com/mayazad/floatBOOK/releases/latest/download/FloatBook-1.0.0.dmg"
          class="btn btn-primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -556,7 +576,8 @@
       </span>
       <h3>Windows</h3>
       <p>64-bit (x64)<br/>Windows 10+</p>
-      <a href="https://github.com/mayazad/floatBOOK/releases/latest"
+      <a id="dl-win"
+         href="https://github.com/mayazad/floatBOOK/releases/latest/download/FloatBook.Setup.1.0.0.exe"
          class="btn btn-primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -567,6 +588,22 @@
       </a>
     </div>
   </div>
+
+  <script>
+    // Automatically point download buttons to the latest GitHub Release assets
+    fetch("https://api.github.com/repos/mayazad/floatBOOK/releases/latest")
+      .then(r => r.ok ? r.json() : null)
+      .then(release => {
+        if (!release || !Array.isArray(release.assets)) return;
+        const arm = release.assets.find(a => a.name.endsWith("-arm64.dmg"));
+        const x64 = release.assets.find(a => a.name.endsWith(".dmg") && !a.name.includes("arm64"));
+        const win = release.assets.find(a => a.name.endsWith(".exe"));
+        if (arm) document.getElementById("dl-mac-arm").href = arm.browser_download_url;
+        if (x64) document.getElementById("dl-mac-x64").href = x64.browser_download_url;
+        if (win) document.getElementById("dl-win").href = win.browser_download_url;
+      })
+      .catch(() => {});
+  </script>
 
   <p style="color:#6b7280;font-size:12px;margin-top:24px;">
     macOS note: on first open, if Gatekeeper blocks the app, run <code style="background:rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;color:#d1d5db">sudo xattr -cr /Applications/FloatBook.app</code> in Terminal.
