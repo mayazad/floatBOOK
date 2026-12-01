@@ -1,6 +1,6 @@
 {
   "name": "floatbook",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A floating AI-powered notebook that lives on your screen",
   "main": "src/main.js",
   "author": "mayazad",
@@ -20,7 +20,14 @@
     "release:win": "electron-builder --win --publish=always",
     "release:all": "electron-builder --mac --win --publish=always"
   },
-  "keywords": ["electron", "notebook", "ai", "groq", "floating", "study"],
+  "keywords": [
+    "electron",
+    "notebook",
+    "ai",
+    "groq",
+    "floating",
+    "study"
+  ],
   "build": {
     "appId": "com.floatbook.app",
     "productName": "FloatBook",
@@ -40,14 +47,25 @@
     "mac": {
       "icon": "assets/icon.png",
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
       "category": "public.app-category.productivity"
     },
     "win": {
       "icon": "assets/icon.png",
       "target": [
-        { "target": "nsis", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
