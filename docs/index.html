@@ -18,12 +18,16 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
     body {
       background: var(--bg);
       color: #e5e7eb;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       min-height: 100vh;
-      overflow-x: hidden;
     }
 
     /* ── NAV ── */
@@ -52,6 +56,7 @@
       text-align: center;
       padding: 100px 20px 80px;
       position: relative;
+      overflow: hidden;
     }
     .hero::before {
       content: '';
@@ -310,6 +315,7 @@
       text-align: center;
       padding: 100px 20px;
       position: relative;
+      overflow: hidden;
     }
     .download-section::before {
       content: '';
@@ -372,9 +378,20 @@
     footer a { color: #6b7280; text-decoration: none; }
     footer a:hover { color: white; }
 
-    @media (max-width: 600px) {
-      nav { padding: 16px 20px; }
-      .nav-links { gap: 16px; }
+    @media (max-width: 640px) {
+      nav {
+        padding: 14px 16px;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .nav-links {
+        gap: 18px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .hero { padding: 64px 20px 48px; }
+      .preview-frame { padding: 18px; }
+      .suggestion-demo { flex-wrap: wrap; }
       footer { padding: 32px 20px; flex-direction: column; text-align: center; }
     }
   </style>
